@@ -1,5 +1,7 @@
 import Foundation
+#if canImport(NaturalLanguage)
 import NaturalLanguage
+#endif
 
 /// The full text of a reading plus where every paragraph and sentence sits in it.
 public struct TextMap: Sendable {
@@ -66,23 +68,32 @@ public struct TextMap: Sendable {
     ]
 
     static func sentenceRanges(in text: String) -> [NSRange] {
-        let tokenizer = NLTokenizer(unit: .sentence)
-        tokenizer.string = text
         let ns = text as NSString
         var out: [NSRange] = []
-        tokenizer.enumerateTokens(in: text.startIndex..<text.endIndex) { range, _ in
-            var r = NSRange(range, in: text)
+        for range in rawSentences(in: text) {
+            var r = range
             while r.length > 0, let u = UnicodeScalar(ns.character(at: r.location + r.length - 1)),
                   CharacterSet.whitespacesAndNewlines.contains(u) { r.length -= 1 }
-            guard r.length > 0 else { return true }
+            guard r.length > 0 else { continue }
             if let last = out.last, endsMidSentence(ns.substring(with: last)) {
                 out[out.count - 1] = NSUnionRange(last, r)
             } else {
                 out.append(r)
             }
-            return true
         }
         return out
+    }
+
+    private static func rawSentences(in text: String) -> [NSRange] {
+        #if canImport(NaturalLanguage)
+        let tokenizer = NLTokenizer(unit: .sentence)
+        tokenizer.string = text
+        return tokenizer.tokens(for: text.startIndex..<text.endIndex).map { NSRange($0, in: text) }
+        #else
+        // Only so the logic can be tested away from Apple platforms.
+        let re = try! NSRegularExpression(pattern: #"[^.!?]*[.!?]+["”)]*\s*|[^.!?]+$"#)
+        return re.matches(in: text, range: NSRange(text.startIndex..., in: text)).map(\.range)
+        #endif
     }
 
     private static func endsMidSentence(_ s: String) -> Bool {

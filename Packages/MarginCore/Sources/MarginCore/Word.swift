@@ -1,5 +1,10 @@
+#if canImport(Compression)
 import Compression
+#endif
 import Foundation
+#if canImport(FoundationXML)
+import FoundationXML
+#endif
 
 /// Just enough ZIP and WordprocessingML to read a .docx without a dependency.
 public enum WordReader {
@@ -33,9 +38,13 @@ public enum WordReader {
                 let body = Array(b[start..<(start + packed)])
                 if method == 0 { return Data(body) }
                 guard method == 8 else { return nil }
+                #if canImport(Compression)
                 var out = [UInt8](repeating: 0, count: size)
                 let n = compression_decode_buffer(&out, size, body, body.count, nil, COMPRESSION_ZLIB)
                 return n == size ? Data(out) : nil
+                #else
+                return nil
+                #endif
             }
             p += 46 + nameLength + u16(p + 30) + u16(p + 32)
         }

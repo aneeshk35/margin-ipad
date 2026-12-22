@@ -1,0 +1,79 @@
+import XCTest
+
+final class MarginUITests: XCTestCase {
+    override func setUp() { continueAfterFailure = false }
+
+    private func launch(_ args: String...) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-demo"] + args
+        app.launch()
+        return app
+    }
+
+    private func shot(_ app: XCUIApplication, _ name: String) {
+        let a = XCTAttachment(screenshot: app.screenshot())
+        a.name = name; a.lifetime = .keepAlways
+        add(a)
+    }
+
+    func testSpokenHighlightAndNoteReachTheNotesPanel() {
+        let app = launch("-open", "-say", "highlight this|note that this could be my thesis|make that evidence")
+        XCTAssertTrue(app.textViews["page"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["Main point highlighted"].waitForExistence(timeout: 15))
+        shot(app, "1-spoken-highlight")
+        XCTAssertTrue(app.staticTexts["Changed to evidence"].waitForExistence(timeout: 20))
+        app.buttons["Notes"].tap()
+        XCTAssertTrue(app.staticTexts["This could be my thesis"].waitForExistence(timeout: 5))
+        shot(app, "2-notes")
+    }
+
+    func testHighlightButtonAndUndo() {
+        let app = launch("-open")
+        XCTAssertTrue(app.textViews["page"].waitForExistence(timeout: 15))
+        app.buttons["Highlight"].tap()
+        XCTAssertTrue(app.staticTexts["Main point highlighted"].waitForExistence(timeout: 5))
+        app.buttons["Undo"].tap()
+        XCTAssertTrue(app.staticTexts["Mark removed"].waitForExistence(timeout: 5))
+    }
+
+    func testPlayAdvancesAndPauses() {
+        let app = launch("-open")
+        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 15))
+        app.buttons["Play"].tap()
+        XCTAssertTrue(app.buttons["Pause"].waitForExistence(timeout: 5))
+        let bar = app.progressIndicators.firstMatch
+        let before = bar.value as? String
+        let moved = expectation(for: NSPredicate { _, _ in (bar.value as? String) != before }, evaluatedWith: nil)
+        wait(for: [moved], timeout: 25)
+        app.buttons["Pause"].tap()
+        XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 5))
+    }
+
+    func testPasteText() {
+        let app = launch()
+        shotLibrary(app)
+        app.buttons["Add reading"].tap()
+        app.buttons["Paste text"].tap()
+        let body = app.textViews.firstMatch
+        XCTAssertTrue(body.waitForExistence(timeout: 5))
+        body.tap()
+        body.typeText("Bells came first. Then came the clock.")
+        app.buttons["Add"].tap()
+        XCTAssertTrue(app.textViews["page"].waitForExistence(timeout: 10))
+    }
+
+    private func shotLibrary(_ app: XCUIApplication) {
+        XCTAssertTrue(app.buttons["Add reading"].waitForExistence(timeout: 15))
+        shot(app, "0-library")
+    }
+
+    func testAnnotatedScreens() {
+        let app = launch("-open", "-annotated", "-notes")
+        XCTAssertTrue(app.textViews["page"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["Good support for my second paragraph"].waitForExistence(timeout: 5))
+        shot(app, "3-annotated")
+        app.buttons["Text and voice"].tap()
+        XCTAssertTrue(app.staticTexts["Things you can say"].waitForExistence(timeout: 5) || app.switches["Serif font"].exists)
+        shot(app, "4-settings")
+    }
+}

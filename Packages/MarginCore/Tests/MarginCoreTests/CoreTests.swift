@@ -105,6 +105,17 @@ final class CoreTests: XCTestCase {
         XCTAssertThrowsError(try WordReader.paragraphs(from: Data("not a zip file, just some text".utf8)))
     }
 
+    /// An uncompressed .docx, so this runs on any platform.
+    func testStoredWordFile() throws {
+        let data = Data(base64Encoded: "UEsDBBQAAAAAABFbll0rhCYSBAAAAAQAAAATAAAAW0NvbnRlbnRfVHlwZXNdLnhtbDx4Lz5QSwMEFAAAAAAAEVuWXdygEDW8AAAAvAAAABEAAAB3b3JkL2RvY3VtZW50LnhtbDx3OmRvY3VtZW50IHhtbG5zOnc9IngiPjx3OnA+PHc6cFByPjx3OnBTdHlsZSB3OnZhbD0iVGl0bGUiLz48L3c6cFByPjx3OnI+PHc6dD5DbG9ja3M8L3c6dD48L3c6cj48L3c6cD48dzpwPjx3OnI+PHc6dD5CZWxscyA8L3c6dD48L3c6cj48dzpyPjx3OnQ+Y2FtZSBmaXJzdC48L3c6dD48L3c6cj48L3c6cD48L3c6ZG9jdW1lbnQ+UEsBAhQAFAAAAAAAEVuWXSuEJhIEAAAABAAAABMAAAAAAAAAAAAAAIABAAAAAFtDb250ZW50X1R5cGVzXS54bWxQSwECFAAUAAAAAAARW5Zd3KAQNbwAAAC8AAAAEQAAAAAAAAAAAAAAgAE1AAAAd29yZC9kb2N1bWVudC54bWxQSwUGAAAAAAIAAgCAAAAAIAEAAAAA")!
+        XCTAssertEqual(try WordReader.paragraphs(from: data), [Paragraph("Clocks", isHeading: true), Paragraph("Bells came first.")])
+        XCTAssertThrowsError(try WordReader.paragraphs(from: data.dropLast(60)))
+    }
+
+    func testSettleGivesNotesRoom() {
+        XCTAssertGreaterThan(CommandParser.settleDelay(for: "note that this"), CommandParser.settleDelay(for: "highlight this"))
+    }
+
     func testExport() {
         var r = Reading(title: "Clocks", kind: .pdf, paragraphs: map.paragraphs)
         r.annotations = [Annotation(span: map.sentences[4].span, kind: .evidence, note: "use in intro")]
