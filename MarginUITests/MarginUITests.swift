@@ -71,13 +71,14 @@ final class MarginUITests: XCTestCase {
     }
 
     func testDarkLandscape() {
-        XCUIDevice.shared.appearance = .dark
         XCUIDevice.shared.orientation = .landscapeLeft
-        defer { XCUIDevice.shared.appearance = .light; XCUIDevice.shared.orientation = .portrait }
-        let app = launch("-open", "-annotated", "-notes")
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let app = launch("-open", "-annotated", "-notes", "-dark")
         XCTAssertTrue(app.textViews["page"].waitForExistence(timeout: 15))
+        XCTAssertGreaterThan(app.frame.width, app.frame.height, "should be landscape")
         app.buttons["Play"].tap()
         XCTAssertTrue(app.buttons["Pause"].waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 2) // let the rotation finish
         shot(app, "5-dark-landscape")
     }
 

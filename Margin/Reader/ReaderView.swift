@@ -93,23 +93,32 @@ private struct Controls: View {
     let model: ReaderModel
     private var listening: Bool { model.listener.state == .listening }
 
+    private var voiceButtons: some View {
+        HStack(spacing: 20) {
+            Button { model.toggleListening() } label: {
+                Label(listening ? "Listening" : "Talk", systemImage: listening ? "mic.fill" : "mic")
+                    .padding(.horizontal, listening ? 12 : 0)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .foregroundStyle(listening ? AnyShapeStyle(.background) : AnyShapeStyle(.tint))
+                    .background(listening ? AnyShapeStyle(.tint) : AnyShapeStyle(.clear), in: .capsule)
+            }
+            .accessibilityHint(listening ? "Stops listening for voice commands" : "Listens for voice commands while reading")
+            Button { model.zonedOut() } label: {
+                Label("Zoned out", systemImage: "moon.zzz").frame(minHeight: 44)
+            }
+            .accessibilityHint("Restarts the paragraph")
+        }
+        .fixedSize()
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             ProgressView(value: model.progress).accessibilityLabel("Progress")
             HStack(spacing: 0) {
-                HStack(spacing: 20) {
-                    Button { model.toggleListening() } label: {
-                        Label(listening ? "Listening" : "Talk", systemImage: listening ? "mic.fill" : "mic")
-                            .padding(.horizontal, listening ? 12 : 0)
-                            .frame(minWidth: 44, minHeight: 44)
-                            .foregroundStyle(listening ? AnyShapeStyle(.background) : AnyShapeStyle(.tint))
-                            .background(listening ? AnyShapeStyle(.tint) : AnyShapeStyle(.clear), in: .capsule)
-                    }
-                    .accessibilityHint(listening ? "Stops listening for voice commands" : "Listens for voice commands while reading")
-                    Button { model.zonedOut() } label: {
-                        Label("Zoned out", systemImage: "moon.zzz").frame(minHeight: 44)
-                    }
-                    .accessibilityHint("Restarts the paragraph")
+                // Beside the notes panel there may only be room for the icons.
+                ViewThatFits(in: .horizontal) {
+                    voiceButtons
+                    voiceButtons.labelStyle(.iconOnly)
                 }
                 .lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: .leading)

@@ -11,6 +11,9 @@ struct MarginApp: App {
             LibraryView()
                 .environment(library)
                 .environment(prefs)
+                #if DEBUG
+                .preferredColorScheme(CommandLine.arguments.contains("-dark") ? .dark : nil)
+                #endif
                 .onOpenURL { url in Task { await library.importFile(url) } }
                 .onChange(of: phase, initial: true) { _, p in
                     if p == .active { Task { await library.collectShared() } }
