@@ -5,7 +5,7 @@ on:
       runner:
         description: Mac type. Switch if one has no free machines.
         type: choice
-        options: [macos-26, macos-15]
+        options: [macos-26, macos-15, macos-15-intel]
         default: macos-26
 permissions:
   contents: read
