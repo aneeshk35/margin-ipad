@@ -28,6 +28,8 @@ final class ReaderModel {
     @ObservationIgnored private let library: Library
     @ObservationIgnored private let prefs: Preferences
     @ObservationIgnored private var lastMark: UUID?
+    /// Marks as they were before each change, so undo reverses exactly one step.
+    @ObservationIgnored private var history: [[MarginCore.Annotation]] = []
     @ObservationIgnored private var lastMarkSentence: Int?
     @ObservationIgnored private var resumeAfterReply = false
     @ObservationIgnored private var toastTimer: Task<Void, Never>?
@@ -189,6 +191,7 @@ final class ReaderModel {
     // MARK: Marks
 
     func mark(_ span: TextSpan, kind: MarkKind = .key, note: String? = nil) {
+        remember()
         // Marking the same words again changes the mark instead of stacking a second one.
         if let i = reading.annotations.firstIndex(where: { $0.span == span }) {
             reading.annotations[i].kind = kind
@@ -207,20 +210,36 @@ final class ReaderModel {
 
     func update(_ a: Annotation) {
         guard let i = reading.annotations.firstIndex(where: { $0.id == a.id }) else { return }
+        remember()
         reading.annotations[i] = a
         library.save(reading)
     }
 
+    private func remember() {
+        history.append(reading.annotations)
+        if history.count > 30 { history.removeFirst() }
+    }
+
     func remove(_ id: UUID) {
+        remember()
         reading.annotations.removeAll { $0.id == id }
         if lastMark == id { lastMark = nil }
         library.save(reading)
     }
 
     func undo() {
-        guard let id = lastMark ?? reading.annotations.max(by: { $0.createdAt < $1.createdAt })?.id else { return show("Nothing to undo") }
-        remove(id)
-        show("Mark removed")
+        if let before = history.popLast() {
+            let removed = before.count < reading.annotations.count
+            reading.annotations = before
+            library.save(reading)
+            show(removed ? "Mark removed" : "Change undone")
+        } else if let id = reading.annotations.max(by: { $0.createdAt < $1.createdAt })?.id {
+            // Nothing changed since opening: "remove that" still means the newest mark.
+            remove(id)
+            show("Mark removed", undo: true)
+        } else {
+            show("Nothing to undo")
+        }
     }
 
     /// The on-screen button does what "highlight this" does.
@@ -260,12 +279,14 @@ final class ReaderModel {
         case .removeLast: undo()
         case .moveLastBack:
             guard let id = lastMark, let i = reading.annotations.firstIndex(where: { $0.id == id }), let s = lastMarkSentence, s > 0 else { return show("Nothing to move") }
+            remember()
             reading.annotations[i].span = map.sentences[s - 1].span
             lastMarkSentence = s - 1
             library.save(reading)
             show("Moved to the sentence before", undo: true)
         case .recolorLast(let kind):
             guard let id = lastMark, let i = reading.annotations.firstIndex(where: { $0.id == id }) else { return show("Nothing to change") }
+            remember()
             reading.annotations[i].kind = kind
             library.save(reading)
             show("Changed to \(kind.label.lowercased())", undo: true)

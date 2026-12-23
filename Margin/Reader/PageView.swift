@@ -24,10 +24,10 @@ struct PageView: UIViewRepresentable {
     func makeCoordinator() -> Coordinator { Coordinator(model) }
 
     func makeUIView(context: Context) -> ReadingTextView {
-        let v = ReadingTextView(usingTextLayoutManager: false)
+        let v = ReadingTextView.make()
+        context.coordinator.storage = v.textStorage
         v.isEditable = false
         v.alwaysBounceVertical = true
-        v.layoutManager.allowsNonContiguousLayout = true
         v.delegate = context.coordinator
         v.accessibilityIdentifier = "page"
         let tap = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.tapped))
@@ -47,6 +47,8 @@ struct PageView: UIViewRepresentable {
     final class Coordinator: NSObject, UITextViewDelegate, UIGestureRecognizerDelegate {
         let model: ReaderModel
         weak var view: ReadingTextView?
+        /// The storage owns the layout manager, so something has to hold on to it.
+        var storage: NSTextStorage?
         private var style: Style?
         private var marks: [Annotation] = []
         private var sentence = -1
@@ -80,7 +82,7 @@ struct PageView: UIViewRepresentable {
             if rebuilt || focus != self.focus || (moved && focus) {
                 self.focus = focus
                 let all = NSRange(location: 0, length: storage.length)
-                storage.addAttribute(.foregroundColor, value: focus ? UIColor.tertiaryLabel : UIColor.label, range: all)
+                storage.addAttribute(.foregroundColor, value: focus ? UIColor.label.withAlphaComponent(0.4) : UIColor.label, range: all)
                 if focus, model.map.sentences.indices.contains(sentence) {
                     storage.addAttribute(.foregroundColor, value: UIColor.label, range: model.map.paragraphSpans[model.map.sentences[sentence].paragraph].nsRange)
                 }
@@ -171,9 +173,44 @@ struct PageView: UIViewRepresentable {
 
 /// Keeps lines a comfortable length however wide the window is.
 final class ReadingTextView: UITextView {
+    static func make() -> ReadingTextView {
+        let storage = NSTextStorage(), layout = MarkerLayoutManager()
+        let container = NSTextContainer(size: CGSize(width: 0, height: CGFloat.greatestFiniteMagnitude))
+        container.widthTracksTextView = true
+        layout.allowsNonContiguousLayout = true
+        storage.addLayoutManager(layout)
+        layout.addTextContainer(container)
+        return ReadingTextView(frame: .zero, textContainer: container)
+    }
+
     override func layoutSubviews() {
         let side = max(24, (bounds.width - 700) / 2)
         if abs(textContainerInset.left - side) > 0.5 { textContainerInset = UIEdgeInsets(top: 28, left: side, bottom: 60, right: side) }
         super.layoutSubviews()
+    }
+}
+
+/// Draws highlights like a marker pen: snug around the words, not the full line height or width.
+private final class MarkerLayoutManager: NSLayoutManager {
+    private var origin = CGPoint.zero
+
+    override func drawBackground(forGlyphRange glyphs: NSRange, at origin: CGPoint) {
+        self.origin = origin
+        super.drawBackground(forGlyphRange: glyphs, at: origin)
+    }
+
+    override func fillBackgroundRectArray(_ rects: UnsafePointer<CGRect>, count: Int, forCharacterRange characters: NSRange, color: UIColor) {
+        let marked = glyphRange(forCharacterRange: characters, actualCharacterRange: nil)
+        color.setFill()
+        enumerateLineFragments(forGlyphRange: marked) { _, used, container, line, _ in
+            let part = NSIntersectionRange(line, marked)
+            guard part.length > 0 else { return }
+            let words = self.boundingRect(forGlyphRange: part, in: container).intersection(used)
+            let font = self.textStorage?.attribute(.font, at: self.characterIndexForGlyph(at: part.location), effectiveRange: nil) as? UIFont
+            guard !words.isEmpty, let font else { return }
+            let baseline = self.lineFragmentRect(forGlyphAt: part.location, effectiveRange: nil).minY + self.location(forGlyphAt: part.location).y
+            let box = CGRect(x: words.minX, y: baseline - font.ascender, width: words.width, height: font.ascender - font.descender)
+            UIBezierPath(roundedRect: box.insetBy(dx: -2, dy: -1).offsetBy(dx: self.origin.x, dy: self.origin.y), cornerRadius: 3).fill()
+        }
     }
 }

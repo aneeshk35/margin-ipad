@@ -22,8 +22,11 @@ final class MarginUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Main point highlighted"].waitForExistence(timeout: 15))
         shot(app, "1-spoken-highlight")
         XCTAssertTrue(app.staticTexts["Changed to evidence"].waitForExistence(timeout: 20))
+        app.buttons["Undo"].tap()
+        XCTAssertTrue(app.staticTexts["Change undone"].waitForExistence(timeout: 5), "undoing a colour must keep the mark")
         app.buttons["Notes"].tap()
         XCTAssertTrue(app.staticTexts["This could be my thesis"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Main point"].exists)
         shot(app, "2-notes")
     }
 
@@ -67,10 +70,23 @@ final class MarginUITests: XCTestCase {
         shot(app, "0-library")
     }
 
+    func testDarkLandscape() {
+        XCUIDevice.shared.appearance = .dark
+        XCUIDevice.shared.orientation = .landscapeLeft
+        defer { XCUIDevice.shared.appearance = .light; XCUIDevice.shared.orientation = .portrait }
+        let app = launch("-open", "-annotated", "-notes")
+        XCTAssertTrue(app.textViews["page"].waitForExistence(timeout: 15))
+        app.buttons["Play"].tap()
+        XCTAssertTrue(app.buttons["Pause"].waitForExistence(timeout: 5))
+        shot(app, "5-dark-landscape")
+    }
+
     func testAnnotatedScreens() {
         let app = launch("-open", "-annotated", "-notes")
         XCTAssertTrue(app.textViews["page"].waitForExistence(timeout: 15))
         XCTAssertTrue(app.staticTexts["Good support for my second paragraph"].waitForExistence(timeout: 5))
+        let note = app.staticTexts["Good support for my second paragraph"]
+        XCTAssertLessThanOrEqual(app.textViews["page"].frame.maxX, note.frame.minX, "notes must not cover the page")
         shot(app, "3-annotated")
         app.buttons["Text and voice"].tap()
         XCTAssertTrue(app.staticTexts["Things you can say"].waitForExistence(timeout: 5) || app.switches["Serif font"].exists)

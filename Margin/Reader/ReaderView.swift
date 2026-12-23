@@ -29,7 +29,6 @@ private struct ReaderContent: View {
 
     var body: some View {
         Page(model: model)
-            .ignoresSafeArea(edges: .horizontal)
             .overlay(alignment: .bottom) { messages.padding(.bottom, 12) }
             .safeAreaInset(edge: .bottom, spacing: 0) { Controls(model: model) }
             .onChange(of: phase) { _, p in model.sceneChanged(active: p != .background) }
@@ -98,17 +97,24 @@ private struct Controls: View {
         VStack(spacing: 0) {
             ProgressView(value: model.progress).accessibilityLabel("Progress")
             HStack(spacing: 0) {
-                Button { model.toggleListening() } label: {
-                    Label(listening ? "Listening" : "Talk", systemImage: listening ? "mic.fill" : "mic.slash")
-                        .frame(minWidth: 44, minHeight: 44)
+                HStack(spacing: 20) {
+                    Button { model.toggleListening() } label: {
+                        Label(listening ? "Listening" : "Talk", systemImage: listening ? "mic.fill" : "mic")
+                            .padding(.horizontal, listening ? 12 : 0)
+                            .frame(minWidth: 44, minHeight: 44)
+                            .foregroundStyle(listening ? AnyShapeStyle(.background) : AnyShapeStyle(.tint))
+                            .background(listening ? AnyShapeStyle(.tint) : AnyShapeStyle(.clear), in: .capsule)
+                    }
+                    .accessibilityHint(listening ? "Stops listening for voice commands" : "Listens for voice commands while reading")
+                    Button { model.zonedOut() } label: {
+                        Label("Zoned out", systemImage: "moon.zzz").frame(minHeight: 44)
+                    }
+                    .accessibilityHint("Restarts the paragraph")
                 }
-                .foregroundStyle(listening ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
-                .accessibilityHint(listening ? "Stops listening for voice commands" : "Listens for voice commands while reading")
+                .lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: .leading)
 
                 HStack(spacing: 22) {
-                    Button("Zoned out", systemImage: "arrow.uturn.backward") { model.zonedOut() }
-                        .accessibilityHint("Restarts the paragraph")
                     Button("Back a sentence", systemImage: "backward.fill") { model.jump(to: model.sentence - 1) }
                     Button(model.playing ? "Pause" : "Play", systemImage: model.playing ? "pause.circle.fill" : "play.circle.fill") { model.toggle() }
                         .font(.system(size: 46))
