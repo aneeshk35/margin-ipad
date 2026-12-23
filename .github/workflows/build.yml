@@ -1,22 +1,35 @@
 name: Build and test
-# Started by hand so it doesn't use Mac minutes on every push.
 on: workflow_dispatch
 permissions:
   contents: read
 jobs:
-  test:
+  core:
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift test --package-path Packages/MarginCore
+  app:
     runs-on: macos-26
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
-      - name: Core tests
-        run: swift test --package-path Packages/MarginCore
-      - name: App build and UI tests
+      - name: Start simulator
         run: |
           id=$(xcrun simctl list devices available | grep iPad | grep -oE '[0-9A-F-]{36}' | head -1)
+          echo "SIM=$id" >> "$GITHUB_ENV"
+          xcrun simctl boot "$id" || true
+          xcodebuild -version
+      - name: Build
+        run: |
           set -o pipefail
-          xcodebuild test -project Margin.xcodeproj -scheme Margin -destination "id=$id" \
-            -resultBundlePath build/r.xcresult CODE_SIGN_IDENTITY=- 2>&1 | tee build.log | grep -E "error:|warning:|Test Case|\*\*" 
+          xcodebuild build-for-testing -project Margin.xcodeproj -scheme Margin -destination "id=$SIM" \
+            -derivedDataPath build/dd CODE_SIGN_IDENTITY=- 2>&1 | tee build.log | grep -E "error:|warning:|\*\*"
+      - name: UI tests
+        run: |
+          set -o pipefail
+          xcodebuild test-without-building -project Margin.xcodeproj -scheme Margin -destination "id=$SIM" \
+            -derivedDataPath build/dd -resultBundlePath build/r.xcresult 2>&1 | tee test.log | grep -E "error:|Test Case|\*\*"
       - name: Screenshots
         if: always()
         run: xcrun xcresulttool export attachments --path build/r.xcresult --output-path build/shots || true
@@ -26,4 +39,5 @@ jobs:
           name: results
           path: |
             build.log
+            test.log
             build/shots
