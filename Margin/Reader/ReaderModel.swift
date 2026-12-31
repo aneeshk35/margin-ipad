@@ -336,7 +336,7 @@ final class ReaderModel {
         let passage = map.sentences[s].text
         respond("In plain words") { [self] in
             await Assistant.explain(passage, context: text(before: s))
-        } otherwise: { "This iPad doesn't have Apple's language model, so here it is once more, slowly. \(passage)" }
+        } otherwise: { "This \(Device.name) doesn't have Apple's language model, so here it is once more, slowly. \(passage)" }
     }
 
     private func summarize() {

@@ -21,9 +21,18 @@ struct LibraryView: View {
                 ForEach(library.readings) { r in
                     NavigationLink(value: r.id) { ReadingRow(reading: r) }
                         .swipeActions { Button("Delete", role: .destructive) { library.delete(r) } }
+                        .contextMenu { Button("Delete", systemImage: "trash", role: .destructive) { library.delete(r) } }
                 }
             }
             .listStyle(.plain)
+            .dropDestination(for: URL.self) { urls, _ in
+                Task {
+                    for u in urls {
+                        if u.isFileURL { await library.importFile(u) } else { await library.add { try await Importer.link(u) } }
+                    }
+                }
+                return !urls.isEmpty
+            }
             .overlay {
                 if library.readings.isEmpty {
                     ContentUnavailableView("Nothing to read yet", systemImage: "doc.text",
@@ -39,7 +48,9 @@ struct LibraryView: View {
                     if library.importing { ProgressView() } else {
                         Menu("Add reading", systemImage: "plus") {
                             Button("Web article", systemImage: "safari") { sheet = .browser }
+                                .keyboardShortcut("n")
                             Button("PDF or Word file", systemImage: "doc") { pickingFile = true }
+                                .keyboardShortcut("o")
                             if VNDocumentCameraViewController.isSupported {
                                 Button("Scan pages", systemImage: "doc.viewfinder") { sheet = .scanner }
                             }

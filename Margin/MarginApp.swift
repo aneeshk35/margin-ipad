@@ -19,5 +19,7 @@ struct MarginApp: App {
                     if p == .active { Task { await library.collectShared() } }
                 }
         }
+        .defaultSize(width: 1100, height: 820)
+        .commands { ReadingCommands() }
     }
 }

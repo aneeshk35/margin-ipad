@@ -56,3 +56,34 @@ jobs:
             build.log
             test.log
             build/shots
+  mac:
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Use the newest Xcode 26
+        run: |
+          x=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
+          echo "DEVELOPER_DIR=$x/Contents/Developer" >> "$GITHUB_ENV"
+      # No team here, so sign ad hoc and leave out the app group that sharing needs.
+      - name: Build
+        run: |
+          set -o pipefail
+          xcodebuild build-for-testing -project Margin.xcodeproj -scheme Margin -destination "platform=macOS,variant=Mac Catalyst" \
+            -derivedDataPath build/dd CODE_SIGN_IDENTITY=- APP_GROUP= 2>&1 | tee mac-build.log | grep -E "error:|warning:|\*\*"
+      - name: UI tests
+        run: |
+          set -o pipefail
+          xcodebuild test-without-building -project Margin.xcodeproj -scheme Margin -destination "platform=macOS,variant=Mac Catalyst" \
+            -derivedDataPath build/dd -resultBundlePath build/r.xcresult 2>&1 | tee mac-test.log | grep -E "error:|Test Case|\*\*"
+      - name: Screenshots
+        if: always()
+        run: xcrun xcresulttool export attachments --path build/r.xcresult --output-path build/shots || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results-mac
+          path: |
+            mac-build.log
+            mac-test.log
+            build/shots

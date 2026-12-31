@@ -71,8 +71,10 @@ final class MarginUITests: XCTestCase {
     }
 
     func testDarkLandscape() {
+        #if !targetEnvironment(macCatalyst)
         XCUIDevice.shared.orientation = .landscapeLeft
         defer { XCUIDevice.shared.orientation = .portrait }
+        #endif
         let app = launch("-open", "-annotated", "-notes", "-dark")
         XCTAssertTrue(app.textViews["page"].waitForExistence(timeout: 15))
         XCTAssertGreaterThan(app.frame.width, app.frame.height, "should be landscape")

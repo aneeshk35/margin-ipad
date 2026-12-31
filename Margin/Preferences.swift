@@ -3,7 +3,7 @@ import SwiftUI
 enum Paper: String, CaseIterable, Identifiable {
     case system, sepia
     var id: String { rawValue }
-    var label: String { self == .system ? "Match iPad" : "Sepia" }
+    var label: String { self == .system ? "Match \(Device.name)" : "Sepia" }
 }
 
 @Observable

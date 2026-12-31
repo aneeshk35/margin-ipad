@@ -34,6 +34,7 @@ private struct ReaderContent: View {
             .onChange(of: phase) { _, p in model.sceneChanged(active: p != .background) }
             .navigationTitle(model.reading.title)
             .navigationBarTitleDisplayMode(.inline)
+            .focusedSceneValue(model)
             .toolbar {
                 ToolbarItemGroup(placement: .primaryAction) {
                     Button("Text and voice", systemImage: "textformat.size") { showSettings = true }
@@ -85,6 +86,7 @@ private struct ReaderContent: View {
             }
         }
         .padding(.horizontal, 20)
+        .buttonStyle(.borderless)
         .animation(.easeOut(duration: 0.18), value: model.toast)
     }
 }
@@ -148,6 +150,9 @@ private struct Controls: View {
             .padding(.horizontal, 24)
             .padding(.vertical, 8)
         }
+        // Without this a Mac draws grey push buttons around everything.
+        .buttonStyle(.borderless)
+        .menuStyle(.button)
         .background(.bar)
     }
 }
@@ -167,6 +172,10 @@ private struct NotesView: View {
                             .swipeActions {
                                 Button("Delete", role: .destructive) { model.remove(m.id) }
                                 Button("Edit") { model.editing = m.id }
+                            }
+                            .contextMenu {
+                                Button("Edit", systemImage: "pencil") { model.editing = m.id }
+                                Button("Delete", systemImage: "trash", role: .destructive) { model.remove(m.id) }
                             }
                     }
                     ShareLink(item: NotesExport.markdown(for: model.reading, map: model.map), subject: Text(model.reading.title)) {
@@ -244,10 +253,10 @@ private struct SettingsView: View {
                 .onChange(of: prefs.voiceID) { model.voiceSettingsChanged() }
                 Toggle("Skip citations and links", isOn: $prefs.skipCitations)
             } header: { Text("Voice") } footer: {
-                Text("For a more natural voice, download a Premium one in Settings > Accessibility > Read & Speak > Voices.")
+                Text("For a more natural voice, download a Premium one in \(Device.voiceSettings).")
             }
             Section {
-                LabeledContent("Explain, summaries and questions", value: Assistant.available ? "On" : "Limited on this iPad")
+                LabeledContent("Explain, summaries and questions", value: Assistant.available ? "On" : "Limited on this \(Device.name)")
             } footer: {
                 Text("These use Apple's language model when Apple Intelligence is turned on. Everything else works without it.")
             }

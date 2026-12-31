@@ -31,14 +31,14 @@ final class Listener {
     func start() async {
         guard state != .listening else { return }
         guard await Self.permitted() else {
-            state = .blocked("Turn on Microphone and Speech Recognition for Margin in Settings to use your voice.")
+            state = .blocked("Turn on Microphone and Speech Recognition for Margin in \(Device.microphoneSettings) to use your voice.")
             return
         }
         let here = Locale.current
         let locale = here.language.languageCode?.identifier == "en" ? here : Locale(identifier: "en-US")
         let r = SFSpeechRecognizer(locale: locale) ?? SFSpeechRecognizer(locale: Locale(identifier: "en-US"))
         guard let r, r.supportsOnDeviceRecognition else {
-            state = .blocked("This iPad can't recognise speech privately on the device yet. Turning on Dictation in Settings > General > Keyboard may add it.")
+            state = .blocked("This \(Device.name) can't recognise speech privately on the device yet. Turning on Dictation in \(Device.dictationSettings) may add it.")
             return
         }
         recognizer = r

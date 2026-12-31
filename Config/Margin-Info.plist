@@ -39,6 +39,8 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>LSApplicationCategoryType</key>
+	<string>public.app-category.education</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
@@ -51,9 +53,9 @@
 	<key>NSCameraUsageDescription</key>
 	<string>Margin uses the camera to scan pages so it can read them to you.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Margin listens for commands like “highlight this” while it reads. Audio stays on your iPad and is never saved.</string>
+	<string>Margin listens for commands like “highlight this” while it reads. Audio stays on your device and is never saved.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>Margin turns your spoken commands and notes into text, entirely on your iPad.</string>
+	<string>Margin turns your spoken commands and notes into text, entirely on your device.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
