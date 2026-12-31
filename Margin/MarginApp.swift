@@ -19,7 +19,8 @@ struct MarginApp: App {
                     if p == .active { Task { await library.collectShared() } }
                 }
         }
-        .defaultSize(width: 1100, height: 820)
+        // Small enough that the Dock never covers the controls on a 13-inch Mac.
+        .defaultSize(width: 1000, height: 620)
         .commands { ReadingCommands() }
     }
 }

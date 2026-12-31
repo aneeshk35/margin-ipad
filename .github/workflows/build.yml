@@ -91,8 +91,9 @@ jobs:
         if: failure()
         run: |
           mkdir -p build/crash
+          ls -la ~/Library/Logs/DiagnosticReports /Library/Logs/DiagnosticReports || true
           cp ~/Library/Logs/DiagnosticReports/Margin* build/crash/ || true
-          log show --last 12m --style compact --predicate 'process == "Margin" OR (process == "tccd" AND eventMessage CONTAINS "com.example.margin")' | cut -c1-600 | tail -20000 > build/crash/system.log || true
+          log show --last 12m --style compact --predicate '(process == "Margin" AND NOT subsystem BEGINSWITH "com.apple.dt") OR (process == "tccd" AND (eventMessage CONTAINS "com.example.margin" OR eventMessage CONTAINS "Microphone"))' | cut -c1-600 | tail -40000 > build/crash/system.log || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:

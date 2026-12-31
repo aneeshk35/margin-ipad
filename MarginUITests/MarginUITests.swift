@@ -56,8 +56,12 @@ final class MarginUITests: XCTestCase {
     func testPasteText() {
         let app = launch()
         shotLibrary(app)
-        app.buttons["Add reading"].tap()
+        addReading(app).tap()
+        #if targetEnvironment(macCatalyst)
+        app.menuItems["Paste text"].tap()
+        #else
         app.buttons["Paste text"].tap()
+        #endif
         let body = app.textViews.firstMatch
         XCTAssertTrue(body.waitForExistence(timeout: 5))
         body.tap()
@@ -67,8 +71,17 @@ final class MarginUITests: XCTestCase {
     }
 
     private func shotLibrary(_ app: XCUIApplication) {
-        XCTAssertTrue(app.buttons["Add reading"].waitForExistence(timeout: 15))
+        XCTAssertTrue(addReading(app).waitForExistence(timeout: 15))
         shot(app, "0-library")
+    }
+
+    /// A menu in a Mac toolbar counts as a pop-up button.
+    private func addReading(_ app: XCUIApplication) -> XCUIElement {
+        #if targetEnvironment(macCatalyst)
+        app.popUpButtons["Add reading"]
+        #else
+        app.buttons["Add reading"]
+        #endif
     }
 
     func testDarkLandscape() {

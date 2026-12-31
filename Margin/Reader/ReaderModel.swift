@@ -380,7 +380,7 @@ final class ReaderModel {
         UIAccessibility.post(notification: .announcement, argument: text)
         toastTimer?.cancel()
         toastTimer = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(undo ? 4 : 3))
+            try? await Task.sleep(for: .seconds(undo ? 6 : 3))
             if !Task.isCancelled { self?.toast = nil }
         }
     }
