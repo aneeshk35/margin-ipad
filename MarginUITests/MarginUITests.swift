@@ -66,7 +66,7 @@ final class MarginUITests: XCTestCase {
         XCTAssertTrue(body.waitForExistence(timeout: 5))
         body.tap()
         body.typeText("Bells came first. Then came the clock.")
-        app.buttons["Add"].tap()
+        app.buttons["Add"].firstMatch.tap()
         XCTAssertTrue(app.textViews["page"].waitForExistence(timeout: 10))
     }
 

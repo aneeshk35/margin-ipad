@@ -23,6 +23,7 @@ struct ReaderView: View {
 
 private struct ReaderContent: View {
     let model: ReaderModel
+    @Environment(Preferences.self) private var prefs
     @Environment(\.scenePhase) private var phase
     @State private var showNotes = CommandLine.arguments.contains("-notes")
     @State private var showSettings = false
@@ -39,7 +40,8 @@ private struct ReaderContent: View {
                 ToolbarItemGroup(placement: .primaryAction) {
                     Button("Text and voice", systemImage: "textformat.size") { showSettings = true }
                         .help("Text and voice").accessibilityLabel("Text and voice")
-                        .popover(isPresented: $showSettings) { SettingsView(model: model) }
+                        // macOS 15 toolbars don't pass the environment on, and SettingsView crashes without it.
+                        .popover(isPresented: $showSettings) { SettingsView(model: model).environment(prefs) }
                     Button("Notes", systemImage: "list.bullet.rectangle") { showNotes.toggle() }
                         .help("Notes").accessibilityLabel("Notes")
                 }
