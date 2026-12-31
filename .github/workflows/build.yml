@@ -7,10 +7,16 @@ on:
         type: choice
         options: [macos-26, macos-15, macos-15-intel]
         default: macos-26
+      only:
+        description: Run one job by itself, to look into a problem.
+        type: choice
+        options: [all, core, app, mac]
+        default: all
 permissions:
   contents: read
 jobs:
   core:
+    if: inputs.only == 'all' || inputs.only == 'core'
     runs-on: ${{ inputs.runner }}
     timeout-minutes: 15
     steps:
@@ -21,6 +27,7 @@ jobs:
           echo "DEVELOPER_DIR=$x/Contents/Developer" >> "$GITHUB_ENV"
       - run: swift test --package-path Packages/MarginCore
   app:
+    if: inputs.only == 'all' || inputs.only == 'app'
     runs-on: ${{ inputs.runner }}
     timeout-minutes: 40
     steps:
@@ -57,6 +64,7 @@ jobs:
             test.log
             build/shots
   mac:
+    if: inputs.only == 'all' || inputs.only == 'mac'
     runs-on: ${{ inputs.runner }}
     timeout-minutes: 40
     steps:
@@ -79,6 +87,12 @@ jobs:
       - name: Screenshots
         if: always()
         run: xcrun xcresulttool export attachments --path build/r.xcresult --output-path build/shots || true
+      - name: Crash reports
+        if: failure()
+        run: |
+          mkdir -p build/crash
+          cp ~/Library/Logs/DiagnosticReports/Margin* build/crash/ || true
+          log show --last 12m --style compact --predicate 'process == "Margin" OR (process == "tccd" AND eventMessage CONTAINS "com.example.margin")' | cut -c1-600 | tail -20000 > build/crash/system.log || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -87,3 +101,4 @@ jobs:
             mac-build.log
             mac-test.log
             build/shots
+            build/crash

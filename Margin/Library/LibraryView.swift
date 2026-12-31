@@ -57,6 +57,7 @@ struct LibraryView: View {
                             Button("Photos of pages", systemImage: "photo") { pickingPhotos = true }
                             Button("Paste text", systemImage: "doc.on.clipboard") { sheet = .paste }
                         }
+                        .help("Add reading").accessibilityLabel("Add reading")
                     }
                 }
             }

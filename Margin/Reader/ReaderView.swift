@@ -38,8 +38,10 @@ private struct ReaderContent: View {
             .toolbar {
                 ToolbarItemGroup(placement: .primaryAction) {
                     Button("Text and voice", systemImage: "textformat.size") { showSettings = true }
+                        .help("Text and voice").accessibilityLabel("Text and voice")
                         .popover(isPresented: $showSettings) { SettingsView(model: model) }
                     Button("Notes", systemImage: "list.bullet.rectangle") { showNotes.toggle() }
+                        .help("Notes").accessibilityLabel("Notes")
                 }
             }
             .inspector(isPresented: $showNotes) {
@@ -200,7 +202,7 @@ private struct NotesView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(.rect)
-        .padding(.vertical, 4)
+        .padding(.vertical, Device.isMac ? 8 : 4)
     }
 }
 

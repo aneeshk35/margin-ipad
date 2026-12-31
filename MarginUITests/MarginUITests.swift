@@ -47,7 +47,8 @@ final class MarginUITests: XCTestCase {
         let bar = app.progressIndicators.firstMatch
         let before = bar.value as? String
         let moved = expectation(for: NSPredicate { _, _ in (bar.value as? String) != before }, evaluatedWith: nil)
-        wait(for: [moved], timeout: 25)
+        // The voice alone can take 25 seconds to load on a slow cloud Mac.
+        wait(for: [moved], timeout: 60)
         app.buttons["Pause"].tap()
         XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 5))
     }
@@ -77,7 +78,9 @@ final class MarginUITests: XCTestCase {
         #endif
         let app = launch("-open", "-annotated", "-notes", "-dark")
         XCTAssertTrue(app.textViews["page"].waitForExistence(timeout: 15))
-        XCTAssertGreaterThan(app.frame.width, app.frame.height, "should be landscape")
+        // On a Mac the app itself has no frame, only its window does.
+        let window = app.windows.firstMatch.frame
+        XCTAssertGreaterThan(window.width, window.height, "should be landscape")
         app.buttons["Play"].tap()
         XCTAssertTrue(app.buttons["Pause"].waitForExistence(timeout: 5))
         Thread.sleep(forTimeInterval: 2) // let the rotation finish
